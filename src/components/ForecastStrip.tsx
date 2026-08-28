@@ -160,15 +160,23 @@ export const ForecastStrip: React.FC<ForecastStripProps> = ({
                 </div>
               </div>
 
-              {/* Gusts */}
-              <div className="mt-2 pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
-                <span className="text-slate-500 flex items-center gap-1 font-medium">
-                  <Zap className="w-3 h-3 text-rose-400" />
-                  Gusts
-                </span>
-                <span className="font-mono font-bold text-slate-300">
-                  {formatSpeed(day.maxGustSpeed, unit, 0)} {unit}
-                </span>
+              {/* Gusts & Thermal / Rain indicators */}
+              <div className="mt-2 pt-2 border-t border-slate-800/80 flex flex-col space-y-1 text-[11px]">
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-500 flex items-center gap-1 font-medium">
+                    <Zap className="w-3 h-3 text-rose-400" />
+                    Gusts
+                  </span>
+                  <span className="font-mono font-bold text-slate-300">
+                    {formatSpeed(day.maxGustSpeed, unit, 0)} {unit}
+                  </span>
+                </div>
+                {(day.maxTemperature !== undefined || day.precipitationProbability !== undefined) && (
+                  <div className="flex items-center justify-between pt-1 border-t border-slate-900/60 text-[10px] font-mono text-slate-400">
+                    <span>{day.maxTemperature !== undefined ? `${Math.round(day.maxTemperature)}°C` : ''}</span>
+                    <span>{day.precipitationProbability !== undefined ? `${day.precipitationProbability}% rain` : ''}</span>
+                  </div>
+                )}
               </div>
 
               {/* Intensity Tag */}

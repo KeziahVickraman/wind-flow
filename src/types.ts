@@ -17,6 +17,7 @@ export interface CurrentWeather {
   windspeed_10m: number;
   winddirection_10m: number;
   windgusts_10m: number;
+  precipitation?: number;
 }
 
 export interface HourlyWeather {
@@ -24,12 +25,15 @@ export interface HourlyWeather {
   windspeed_10m: number[];
   winddirection_10m: number[];
   temperature_2m?: number[];
+  precipitation?: number[];
 }
 
 export interface DailyWeatherRaw {
   time: string[];
   windspeed_10m_max: number[];
   windgusts_10m_max: number[];
+  temperature_2m_max?: number[];
+  precipitation_probability_max?: number[];
 }
 
 export interface OpenMeteoResponse {
@@ -40,26 +44,58 @@ export interface OpenMeteoResponse {
   timezone: string;
   timezone_abbreviation: string;
   elevation: number;
-  current_units: {
+  current_units?: {
     time: string;
-    temperature_2m: string;
-    windspeed_10m: string;
-    winddirection_10m: string;
-    windgusts_10m: string;
+    temperature_2m?: string;
+    windspeed_10m?: string;
+    winddirection_10m?: string;
+    windgusts_10m?: string;
+    precipitation?: string;
   };
   current: CurrentWeather;
   hourly_units?: {
     time: string;
-    windspeed_10m: string;
-    winddirection_10m: string;
+    windspeed_10m?: string;
+    winddirection_10m?: string;
   };
   hourly: HourlyWeather;
   daily_units?: {
     time: string;
-    windspeed_10m_max: string;
-    windgusts_10m_max: string;
+    windspeed_10m_max?: string;
+    windgusts_10m_max?: string;
+    temperature_2m_max?: string;
+    precipitation_probability_max?: string;
   };
   daily: DailyWeatherRaw;
+}
+
+export interface AirQualityData {
+  latitude: number;
+  longitude: number;
+  current: {
+    time: string;
+    pm2_5: number;
+    pm10?: number;
+    european_aqi?: number;
+    us_aqi?: number;
+  };
+  current_units?: {
+    pm2_5: string;
+    pm10?: string;
+    european_aqi?: string;
+    us_aqi?: string;
+  };
+}
+
+export interface HistoricalArchiveData {
+  latitude: number;
+  longitude: number;
+  daily: {
+    time: string[];
+    temperature_2m_max: number[];
+    windspeed_10m_max?: number[];
+    windgusts_10m_max?: number[];
+  };
 }
 
 export interface ProcessedDailyForecast {
@@ -71,6 +107,8 @@ export interface ProcessedDailyForecast {
   maxGustSpeed: number; // in km/h
   dominantDirection: number; // 0-360 degrees
   dominantCardinal: string;
+  maxTemperature?: number; // °C
+  precipitationProbability?: number; // %
   intensityCategory: WindCategory;
   hourlyTrend: {
     hour: number;

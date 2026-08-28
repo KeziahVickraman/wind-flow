@@ -1,15 +1,15 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 import {
   GeoLocation,
   OpenMeteoResponse,
   ProcessedDailyForecast,
   SpeedUnit,
+  AirQualityData,
 } from './types';
 import {
   fetchWindForecast,
+  fetchAirQuality,
   POPULAR_CITIES,
-  WeatherApiError,
 } from './services/weatherApi';
 import { processForecastData, getWindIntensityInfo } from './utils/wind';
 import { WindCanvas } from './components/WindCanvas';
@@ -17,22 +17,18 @@ import { SearchBar } from './components/SearchBar';
 import { HeroSection } from './components/HeroSection';
 import { ForecastStrip } from './components/ForecastStrip';
 import { HourlyTimeline } from './components/HourlyTimeline';
+import { HistoricalArchiveSection } from './components/HistoricalArchiveSection';
 import { ErrorView, LoadingSkeleton } from './components/ErrorAndLoading';
 import {
-  Wind,
-  Compass,
   RefreshCw,
-  Eye,
-  Sliders,
-  Layers,
   Sparkles,
-  Info,
 } from 'lucide-react';
 
 export default function App() {
-  // Default to famous windy city: Wellington, NZ
+  // Default to Singapore (coordinates: 1.29, 103.85)
   const [selectedLocation, setSelectedLocation] = useState<GeoLocation>(POPULAR_CITIES[0]);
   const [weatherData, setWeatherData] = useState<OpenMeteoResponse | null>(null);
+  const [airQuality, setAirQuality] = useState<AirQualityData | null>(null);
   const [forecast, setForecast] = useState<ProcessedDailyForecast[]>([]);
   const [selectedDayIndex, setSelectedDayIndex] = useState<number>(0);
   const [unit, setUnit] = useState<SpeedUnit>('km/h');
@@ -40,16 +36,31 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [interactiveParticles, setInteractiveParticles] = useState<boolean>(true);
 
-  // Load weather data for current location
+  // Load weather and air quality data for current location
   const loadWeather = useCallback(async (loc: GeoLocation) => {
     setIsLoading(true);
     setError(null);
     try {
-      const data = await fetchWindForecast(loc.latitude, loc.longitude);
-      setWeatherData(data);
-      const processed = processForecastData(data);
-      setForecast(processed);
-      setSelectedDayIndex(0);
+      const [forecastRes, aqiRes] = await Promise.allSettled([
+        fetchWindForecast(loc.latitude, loc.longitude, loc.timezone || 'auto'),
+        fetchAirQuality(loc.latitude, loc.longitude),
+      ]);
+
+      if (forecastRes.status === 'fulfilled') {
+        const data = forecastRes.value;
+        setWeatherData(data);
+        const processed = processForecastData(data);
+        setForecast(processed);
+        setSelectedDayIndex(0);
+      } else {
+        throw forecastRes.reason;
+      }
+
+      if (aqiRes.status === 'fulfilled') {
+        setAirQuality(aqiRes.value);
+      } else {
+        setAirQuality(null);
+      }
     } catch (err: any) {
       console.error(err);
       setError(
@@ -75,13 +86,12 @@ export default function App() {
   const currentSpeed = weatherData?.current.windspeed_10m ?? 12;
   const currentDirection = weatherData?.current.winddirection_10m ?? 45;
   const currentGusts = weatherData?.current.windgusts_10m ?? 18;
-  const currentIntensity = getWindIntensityInfo(currentSpeed);
 
   const selectedDay = forecast[selectedDayIndex];
 
   return (
     <div className="relative min-h-screen bg-[#020617] text-slate-100 font-sans selection:bg-sky-500/30 selection:text-sky-200 overflow-x-hidden">
-      {/* Background Animated Wind Particle Field (Requirement 3: Full canvas animated wind visualization) */}
+      {/* Background Animated Wind Particle Field */}
       <div className="fixed inset-0 z-0 pointer-events-auto">
         <WindCanvas
           windSpeed={currentSpeed}
@@ -114,7 +124,7 @@ export default function App() {
                   </span>
                 </div>
                 <span className="text-[10px] text-slate-500 font-bold uppercase tracking-widest hidden sm:block">
-                  Vector Flow &bull; 7-Day Velocity Outlook
+                  Vector Flow &bull; 7-Day Velocity Outlook &bull; Air Quality
                 </span>
               </div>
             </div>
@@ -174,11 +184,12 @@ export default function App() {
             <LoadingSkeleton />
           ) : weatherData ? (
             <div className="space-y-6">
-              {/* Hero Section */}
+              {/* Hero Section with Live Telemetry & PM2.5 */}
               <HeroSection
                 location={selectedLocation}
                 current={weatherData.current}
                 unit={unit}
+                airQuality={airQuality}
                 onToggleUnit={setUnit}
               />
 
@@ -197,6 +208,12 @@ export default function App() {
                   unit={unit}
                 />
               )}
+
+              {/* Historical Archive Climatology Module */}
+              <HistoricalArchiveSection
+                location={selectedLocation}
+                unit={unit}
+              />
             </div>
           ) : null}
         </main>
@@ -207,12 +224,12 @@ export default function App() {
             <div className="flex items-center gap-2">
               <span className="font-bold text-slate-400 uppercase tracking-wider font-mono">WINDSCOPE</span>
               <span>&bull;</span>
-              <span>Open-Meteo High-Resolution Forecasting Model</span>
+              <span>Open-Meteo High-Resolution Forecasting, Geocoding, Air Quality & Archive APIs</span>
             </div>
             <div className="flex items-center gap-4 text-[11px] text-slate-500 font-mono">
               <span>0° = North Trajectory</span>
               <span>&bull;</span>
-              <span>Live Particle Simulation</span>
+              <span>Real-Time Streamline Physics</span>
             </div>
           </div>
         </footer>
@@ -220,3 +237,4 @@ export default function App() {
     </div>
   );
 }
+

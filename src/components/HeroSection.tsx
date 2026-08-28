@@ -1,6 +1,5 @@
 import React from 'react';
-import { motion } from 'motion/react';
-import { GeoLocation, CurrentWeather, SpeedUnit } from '../types';
+import { GeoLocation, CurrentWeather, SpeedUnit, AirQualityData } from '../types';
 import {
   getWindIntensityInfo,
   formatSpeed,
@@ -12,12 +11,15 @@ import {
   Thermometer,
   Info,
   Radio,
+  CloudRain,
+  ShieldAlert,
 } from 'lucide-react';
 
 interface HeroSectionProps {
   location: GeoLocation;
   current: CurrentWeather;
   unit: SpeedUnit;
+  airQuality?: AirQualityData | null;
   onToggleUnit: (unit: SpeedUnit) => void;
 }
 
@@ -25,12 +27,30 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
   location,
   current,
   unit,
+  airQuality,
   onToggleUnit,
 }) => {
   const intensity = getWindIntensityInfo(current.windspeed_10m);
   const cardinal = degreesToCardinal(current.winddirection_10m);
 
   const units: SpeedUnit[] = ['km/h', 'mph', 'knots', 'm/s'];
+
+  // Calculate AQI category
+  const pm25 = airQuality?.current?.pm2_5;
+  let aqiLabel = 'Good';
+  let aqiColor = '#34d399'; // Emerald
+  if (pm25 !== undefined) {
+    if (pm25 > 55) {
+      aqiLabel = 'Unhealthy';
+      aqiColor = '#f87171'; // Rose
+    } else if (pm25 > 35) {
+      aqiLabel = 'Moderate';
+      aqiColor = '#fbbf24'; // Amber
+    } else if (pm25 > 12) {
+      aqiLabel = 'Fair';
+      aqiColor = '#38bdf8'; // Sky
+    }
+  }
 
   return (
     <div
@@ -91,7 +111,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               )}
             </h1>
             <p className="text-xs font-mono text-slate-400 mt-1.5">
-              Lat {location.latitude.toFixed(2)}° &bull; Lon {location.longitude.toFixed(2)}° &bull; Updated live
+              Lat {location.latitude.toFixed(2)}° &bull; Lon {location.longitude.toFixed(2)}° &bull; Timezone: {location.timezone || 'Auto'}
             </p>
           </div>
 
@@ -148,10 +168,10 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             </div>
           </div>
 
-          {/* Secondary Telemetry Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          {/* Secondary Telemetry Grid: Temp, Precipitation, PM2.5, Gust factor */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
             {/* Ambient Temperature */}
-            <div className="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800 flex items-center gap-3">
+            <div className="p-3 rounded-2xl bg-slate-950/70 border border-slate-800 flex items-center gap-2.5">
               <div className="p-2 rounded-xl bg-sky-500/10 text-sky-400 border border-sky-500/20">
                 <Thermometer className="w-4 h-4" />
               </div>
@@ -159,14 +179,44 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                 <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">
                   Temp
                 </span>
-                <span className="font-mono text-base sm:text-lg font-bold text-white">
+                <span className="font-mono text-base font-bold text-white">
                   {Math.round(current.temperature_2m)}°C
                 </span>
               </div>
             </div>
 
+            {/* Precipitation */}
+            <div className="p-3 rounded-2xl bg-slate-950/70 border border-slate-800 flex items-center gap-2.5">
+              <div className="p-2 rounded-xl bg-cyan-500/10 text-cyan-400 border border-cyan-500/20">
+                <CloudRain className="w-4 h-4" />
+              </div>
+              <div>
+                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">
+                  Rain
+                </span>
+                <span className="font-mono text-base font-bold text-white">
+                  {current.precipitation !== undefined ? `${current.precipitation} mm` : '0 mm'}
+                </span>
+              </div>
+            </div>
+
+            {/* Air Quality PM2.5 */}
+            <div className="p-3 rounded-2xl bg-slate-950/70 border border-slate-800 flex items-center gap-2.5">
+              <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                <ShieldAlert className="w-4 h-4" />
+              </div>
+              <div>
+                <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">
+                  PM2.5 AQI
+                </span>
+                <span className="font-mono text-sm font-bold block" style={{ color: aqiColor }}>
+                  {pm25 !== undefined ? `${pm25.toFixed(1)} µg` : 'Clean'}
+                </span>
+              </div>
+            </div>
+
             {/* Gust Delta */}
-            <div className="p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800 flex items-center gap-3">
+            <div className="p-3 rounded-2xl bg-slate-950/70 border border-slate-800 flex items-center gap-2.5">
               <div className="p-2 rounded-xl bg-rose-500/10 text-rose-400 border border-rose-500/20">
                 <Zap className="w-4 h-4" />
               </div>
@@ -174,18 +224,10 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
                 <span className="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">
                   Gust Factor
                 </span>
-                <span className="font-mono text-base sm:text-lg font-bold text-white">
+                <span className="font-mono text-base font-bold text-white">
                   +{Math.max(0, Math.round(current.windgusts_10m - current.windspeed_10m))} {unit}
                 </span>
               </div>
-            </div>
-
-            {/* Descriptive Note */}
-            <div className="col-span-2 sm:col-span-1 p-3.5 rounded-2xl bg-slate-950/70 border border-slate-800 flex items-center gap-2.5">
-              <Info className="w-4 h-4 text-sky-400 shrink-0" />
-              <span className="text-xs text-slate-300 font-medium leading-snug line-clamp-2">
-                {intensity.description}
-              </span>
             </div>
           </div>
         </div>
@@ -202,3 +244,4 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
     </div>
   );
 };
+

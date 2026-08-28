@@ -196,6 +196,9 @@ export function processForecastData(data: OpenMeteoResponse): ProcessedDailyFore
       day: 'numeric',
     });
 
+    const maxTemp = daily.temperature_2m_max ? daily.temperature_2m_max[i] : undefined;
+    const precipProb = daily.precipitation_probability_max ? daily.precipitation_probability_max[i] : undefined;
+
     days.push({
       date: dateStr,
       dayName,
@@ -205,6 +208,8 @@ export function processForecastData(data: OpenMeteoResponse): ProcessedDailyFore
       maxGustSpeed: maxGust,
       dominantDirection,
       dominantCardinal,
+      maxTemperature: maxTemp,
+      precipitationProbability: precipProb,
       intensityCategory: category,
       hourlyTrend,
     });
