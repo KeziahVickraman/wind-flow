@@ -9,19 +9,26 @@ export class WeatherApiError extends Error {
 
 /**
  * 2. Turn a typed place name into coordinates (needs 2+ characters).
- * Open-Meteo Geocoding API:
- * https://geocoding-api.open-meteo.com/v1/search?name={name}&count={count}
+ * Routes through /api/geocode with fallback to direct open-meteo endpoint.
  */
 export async function searchCity(query: string, count = 5): Promise<GeoLocation[]> {
   const trimmed = query.trim();
   if (trimmed.length < 2) return [];
 
-  const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(
+  const localApiUrl = `/api/geocode?name=${encodeURIComponent(trimmed)}&count=${count}`;
+  const directApiUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(
     trimmed
   )}&count=${count}&language=en&format=json`;
 
   try {
-    const response = await fetch(url);
+    let response: Response;
+    try {
+      response = await fetch(localApiUrl);
+      if (!response.ok) throw new Error(`Local API status: ${response.status}`);
+    } catch {
+      response = await fetch(directApiUrl);
+    }
+
     if (!response.ok) {
       throw new WeatherApiError(`Geocoding failed with status ${response.status}`);
     }
@@ -52,17 +59,24 @@ export async function searchCity(query: string, count = 5): Promise<GeoLocation[
 
 /**
  * 1. Current conditions and 7-day forecast.
- * Open-Meteo Forecast API:
- * https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m,precipitation,windspeed_10m,winddirection_10m,windgusts_10m&daily=temperature_2m_max,precipitation_probability_max,windspeed_10m_max,windgusts_10m_max&hourly=windspeed_10m,winddirection_10m,temperature_2m,precipitation&timezone={timezone}&forecast_days=7
+ * Routes through /api/forecast with fallback to direct open-meteo endpoint.
  */
 export async function fetchWindForecast(lat: number, lon: number, timezone = 'auto'): Promise<OpenMeteoResponse> {
   const tz = timezone || 'auto';
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,precipitation,windspeed_10m,winddirection_10m,windgusts_10m&daily=temperature_2m_max,precipitation_probability_max,windspeed_10m_max,windgusts_10m_max&hourly=windspeed_10m,winddirection_10m,temperature_2m,precipitation&timezone=${encodeURIComponent(
+  const localApiUrl = `/api/forecast?latitude=${lat}&longitude=${lon}&timezone=${encodeURIComponent(tz)}`;
+  const directApiUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,precipitation,windspeed_10m,winddirection_10m,windgusts_10m&daily=temperature_2m_max,precipitation_probability_max,windspeed_10m_max,windgusts_10m_max&hourly=windspeed_10m,winddirection_10m,temperature_2m,precipitation&timezone=${encodeURIComponent(
     tz
   )}&forecast_days=7`;
 
   try {
-    const response = await fetch(url);
+    let response: Response;
+    try {
+      response = await fetch(localApiUrl);
+      if (!response.ok) throw new Error(`Local API status: ${response.status}`);
+    } catch {
+      response = await fetch(directApiUrl);
+    }
+
     if (!response.ok) {
       throw new WeatherApiError(`Weather data request failed with status ${response.status}`);
     }
@@ -83,14 +97,21 @@ export async function fetchWindForecast(lat: number, lon: number, timezone = 'au
 
 /**
  * 3. Air quality, including PM2.5.
- * Open-Meteo Air Quality API:
- * https://air-quality-api.open-meteo.com/v1/air-quality?latitude={lat}&longitude={lon}&current=pm2_5,pm10,european_aqi,us_aqi
+ * Routes through /api/air-quality with fallback to direct open-meteo endpoint.
  */
 export async function fetchAirQuality(lat: number, lon: number): Promise<AirQualityData | null> {
-  const url = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=pm2_5,pm10,european_aqi,us_aqi`;
+  const localApiUrl = `/api/air-quality?latitude=${lat}&longitude=${lon}`;
+  const directApiUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lon}&current=pm2_5,pm10,european_aqi,us_aqi`;
 
   try {
-    const response = await fetch(url);
+    let response: Response;
+    try {
+      response = await fetch(localApiUrl);
+      if (!response.ok) throw new Error(`Local API status: ${response.status}`);
+    } catch {
+      response = await fetch(directApiUrl);
+    }
+
     if (response.ok) {
       const data: AirQualityData = await response.json();
       return data;
@@ -104,8 +125,7 @@ export async function fetchAirQuality(lat: number, lon: number): Promise<AirQual
 
 /**
  * 4. Historical weather for a date range.
- * Open-Meteo Archive API:
- * https://archive-api.open-meteo.com/v1/archive?latitude={lat}&longitude={lon}&start_date={start}&end_date={end}&daily=temperature_2m_max,windspeed_10m_max,windgusts_10m_max&timezone=auto
+ * Routes through /api/archive with fallback to direct open-meteo endpoint.
  */
 export async function fetchHistoricalWeather(
   lat: number,
@@ -113,14 +133,24 @@ export async function fetchHistoricalWeather(
   startDate: string,
   endDate: string
 ): Promise<HistoricalArchiveData | null> {
-  const url = `https://archive-api.open-meteo.com/v1/archive?latitude=${lat}&longitude=${lon}&start_date=${encodeURIComponent(
+  const localApiUrl = `/api/archive?latitude=${lat}&longitude=${lon}&start_date=${encodeURIComponent(
+    startDate
+  )}&end_date=${encodeURIComponent(endDate)}`;
+  const directApiUrl = `https://archive-api.open-meteo.com/v1/archive?latitude=${lat}&longitude=${lon}&start_date=${encodeURIComponent(
     startDate
   )}&end_date=${encodeURIComponent(
     endDate
   )}&daily=temperature_2m_max,windspeed_10m_max,windgusts_10m_max&timezone=auto`;
 
   try {
-    const response = await fetch(url);
+    let response: Response;
+    try {
+      response = await fetch(localApiUrl);
+      if (!response.ok) throw new Error(`Local API status: ${response.status}`);
+    } catch {
+      response = await fetch(directApiUrl);
+    }
+
     if (response.ok) {
       const data: HistoricalArchiveData = await response.json();
       return data;
