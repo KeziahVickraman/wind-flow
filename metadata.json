@@ -1,0 +1,6 @@
+{
+  "name": "WindScope",
+  "description": "Real-time wind speed, direction, and 7-day forecast with interactive animated wind particle simulation.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
